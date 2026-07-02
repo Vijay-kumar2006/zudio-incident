@@ -1,18 +1,30 @@
-const { Pool } = require('pg')
-const dotenv = require('dotenv')
+const { PGlite } = require('@electric-sql/pglite')
+const fs = require('fs')
+const path = require('path')
 
-dotenv.config()
+const db = new PGlite()
 
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  // max connections — keep this low for now, we'll tune later
-  max: 10,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 2000,
-})
+// Mock pool interface
+const pool = {
+  query: async (text, params) => {
+    if (global.currentRequest) global.currentRequest._queryCount++
+    return db.query(text, params)
+  },
+  on: (event, handler) => {},
+}
 
-pool.on('error', (err) => {
-  console.error('Unexpected error on idle client', err)
-})
+// Run migrations and seeds on startup
+;(async () => {
+  try {
+    const migration = fs.readFileSync(path.join(__dirname, '../migrations/001_create_tables.sql'), 'utf-8')
+    await db.exec(migration)
+    
+    const seed = fs.readFileSync(path.join(__dirname, '../seeds/seed.sql'), 'utf-8')
+    await db.exec(seed)
+    console.log('In-memory PostgreSQL ready.')
+  } catch (err) {
+    console.error('Error initializing DB:', err)
+  }
+})()
 
 module.exports = pool

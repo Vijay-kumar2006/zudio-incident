@@ -14,6 +14,8 @@ const getOrderHistory = async (req, res) => {
     const orders = ordersResult.rows
 
     // now we need to get the items for each order
+    // BUG: [MEDIUM] N+1 Query.
+    // Iterating over orders and items executes queries in a loop.
     for (const order of orders) {
       const itemsResult = await pool.query(
         'SELECT * FROM order_items WHERE order_id = $1',

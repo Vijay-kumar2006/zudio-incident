@@ -11,6 +11,7 @@
     "generate:seed": "node scripts/generate_seed.js"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.5.3",
     "bcrypt": "^5.1.1",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
@@ -22,7 +23,12 @@
   "devDependencies": {
     "nodemon": "^3.1.0"
   },
-  "keywords": ["ecommerce", "fashion", "zudio", "api"],
+  "keywords": [
+    "ecommerce",
+    "fashion",
+    "zudio",
+    "api"
+  ],
   "author": "Zudio Dev Team",
   "license": "ISC"
 }

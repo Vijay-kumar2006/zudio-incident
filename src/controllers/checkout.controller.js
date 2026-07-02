@@ -42,6 +42,8 @@ const checkout = async (req, res) => {
 
     // validate and apply coupon if provided
     if (couponCode) {
+      // BUG: [HIGH] Double discount race condition.
+      // Validation and used-flag update are not atomic. Concurrent requests can reuse the coupon.
       const couponResult = await pool.query(
         'SELECT * FROM coupons WHERE code = $1 AND used = false AND expires_at > NOW()',
         [couponCode]
@@ -75,6 +77,8 @@ const checkout = async (req, res) => {
       await pool.query('UPDATE coupons SET used = true WHERE id = $1', [coupon.id])
 
       // TODO: re-enable after testing stock logic
+      // BUG: [HIGH] Stock decrement is commented out and not atomic.
+      // Must be wrapped in a DB transaction with order insertion.
       // for (const item of cartItems) {
       //   await pool.query(
       //     'UPDATE products SET stock = stock - $1 WHERE id = $2',
