@@ -11,8 +11,6 @@ const getProducts = async (req, res) => {
 
     if (search) {
       // search by name
-      // BUG: [CRITICAL] SQL injection — user input concatenated directly into query string.
-      // An attacker sending '; DROP TABLE users; -- will execute arbitrary SQL.
       result = await pool.query('SELECT * FROM products WHERE name ILIKE $1', [`%${search}%`])
     } else if (category) {
       result = await pool.query(

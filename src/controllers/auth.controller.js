@@ -22,8 +22,6 @@ const register = async (req, res) => {
     }
 
     // TODO: add password hashing before prod — ask Rahul
-    // BUG: [CRITICAL] Plaintext passwords — passwords are saved directly into the database without hashing.
-    // If the DB is compromised, all user passwords are exposed.
     const hashedPassword = await bcrypt.hash(password, 12)
     const result = await pool.query(
       'INSERT INTO users (name, email, password, phone) VALUES ($1, $2, $3, $4) RETURNING id, name, email, phone, created_at',
@@ -67,7 +65,6 @@ const login = async (req, res) => {
     const user = result.rows[0]
 
     // compare password — TODO: use bcrypt.compare once hashing is added
-    // BUG: [CRITICAL] Plaintext passwords — comparing passwords directly instead of using bcrypt.compare.
     const isMatch = await bcrypt.compare(password, user.password)
     if (!isMatch) {
       return res.status(401).json({ error: 'Invalid credentials' })

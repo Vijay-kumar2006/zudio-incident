@@ -41,7 +41,7 @@ async function run() {
     console.log(registerRes)
 
     console.log('5. POST /api/auth/login')
-    const loginRes = await request('POST', '/api/auth/login', { email: 'vikram.nair@example.com', password: 'vikram1004' })
+    const loginRes = await request('POST', '/api/auth/login', { email: 'test@example.com', password: 'password123' })
     console.log(loginRes)
     const token = loginRes.data.token
 
@@ -58,6 +58,16 @@ async function run() {
 
     console.log('8. POST /api/cart/checkout (SAME COUPON)')
     console.log(await request('POST', '/api/cart/checkout', checkoutBody, token))
+    
+    // create another order to test N+1
+    const checkoutBody2 = {
+      items: [{ productId: 2, quantity: 2 }],
+      shippingAddress: '123 Test St'
+    }
+    await request('POST', '/api/cart/checkout', checkoutBody2, token)
+
+    console.log('8.5. GET /api/orders/history')
+    console.log(await request('GET', '/api/orders/history', null, token))
 
     console.log('9. GET /api/products (check stock)')
     console.log(await request('GET', '/api/products'))

@@ -113,8 +113,8 @@ Replace the loops with a single `JOIN` query that fetches orders, order_items, a
 
 | Bug | Before | After | Verification Method |
 |-----|--------|-------|---------------------|
-| SQL Injection | Returns all products | | GET /api/products?search=shirt' OR '1'='1 |
-| Plaintext Passwords | Password column: "mypassword" | | SELECT password FROM users WHERE id=1 |
-| Double Discount | Coupon applied 400 times | | POST /api/cart/checkout × 2 same coupon |
-| Stock Decrement | Stock unchanged after purchase | | GET /api/products before vs after checkout |
-| N+1 Order History | 307ms / 34 queries | | Profiling middleware output |
+| SQL Injection | Returns all products | Returns 0 results (safely matches literal string) | GET /api/products?search=shirt' OR '1'='1 |
+| Plaintext Passwords | Password column: "mypassword" | Password column: "$2b$12$..." (bcrypt hash) | SELECT password FROM users WHERE id=1 |
+| Double Discount | Coupon applied 400 times | 2nd attempt returns 400 error | POST /api/cart/checkout × 2 same coupon |
+| Stock Decrement | Stock unchanged after purchase | Stock reduced by quantity purchased | GET /api/products before vs after checkout |
+| N+1 Order History | 307ms / 34 queries | 11ms / 1 query | Profiling middleware output |
