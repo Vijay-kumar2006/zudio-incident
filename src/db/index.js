@@ -10,6 +10,15 @@ const pool = {
     if (global.currentRequest) global.currentRequest._queryCount++
     return db.query(text, params)
   },
+  connect: async () => {
+    return {
+      query: async (text, params) => {
+        if (global.currentRequest) global.currentRequest._queryCount++
+        return db.query(text, params)
+      },
+      release: () => {}
+    }
+  },
   on: (event, handler) => {},
 }
 
