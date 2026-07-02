@@ -5,42 +5,47 @@ const getOrderHistory = async (req, res) => {
   try {
     const userId = req.user.userId
 
-    // fetch all orders for this user
-    const ordersResult = await pool.query(
-      'SELECT * FROM orders WHERE user_id = $1 ORDER BY created_at DESC',
-      [userId]
-    )
+    // fetch all orders and their items in one query
+    const result = await pool.query(`
+      SELECT o.id, o.total_amount, o.status, o.created_at,
+             oi.id as item_id, oi.quantity, oi.unit_price,
+             p.id as product_id, p.name AS product_name, p.image_url
+      FROM orders o
+      JOIN order_items oi ON oi.order_id = o.id
+      JOIN products p ON p.id = oi.product_id
+      WHERE o.user_id = $1
+      ORDER BY o.created_at DESC
+      LIMIT 100
+    `, [userId])
 
-    const orders = ordersResult.rows
-
-    // now we need to get the items for each order
-    // BUG: [MEDIUM] N+1 Query.
-    // Iterating over orders and items executes queries in a loop.
-    for (const order of orders) {
-      const itemsResult = await pool.query(
-        'SELECT * FROM order_items WHERE order_id = $1',
-        [order.id]
-      )
-
-      const items = []
-
-      // get product details for each item in the order
-      for (const item of itemsResult.rows) {
-        const productResult = await pool.query(
-          'SELECT id, name, price, image_url FROM products WHERE id = $1',
-          [item.product_id]
-        )
-
-        items.push({
-          ...item,
-          product: productResult.rows[0] || null,
+    // Group items by order
+    const ordersMap = new Map()
+    
+    for (const row of result.rows) {
+      if (!ordersMap.has(row.id)) {
+        ordersMap.set(row.id, {
+          id: row.id,
+          total_amount: row.total_amount,
+          status: row.status,
+          created_at: row.created_at,
+          items: []
         })
       }
-
-      order.items = items
+      
+      const order = ordersMap.get(row.id)
+      order.items.push({
+        id: row.item_id,
+        quantity: row.quantity,
+        unit_price: row.unit_price,
+        product: {
+          id: row.product_id,
+          name: row.product_name,
+          image_url: row.image_url
+        }
+      })
     }
 
-    res.json({ orders })
+    res.json({ orders: Array.from(ordersMap.values()) })
   } catch (err) {
     console.error('getOrderHistory error:', err.message)
     res.status(500).json({ error: 'Failed to fetch order history' })
